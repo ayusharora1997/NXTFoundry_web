@@ -4,6 +4,7 @@ import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import './styles.css';
 import ReconciliationLab from './recon/App';
+import ARReconApp from './recon-ar/App';
 import { posts, resources, TOPICS, RESOURCE_KINDS, type Post, type PostKind, type ResourceKind } from './content';
 import ToolPreview, { GstrPreview, InvoicePreview, BankPreview, SettlementPreview } from './ToolPreview';
 import PhoneField from './PhoneField';
@@ -111,7 +112,8 @@ return <header className="header"><Logo/><nav className={open?'open':''}>{nav.ma
 function ScopeChip({problem}:{problem:string}){const id=scopeTools[problem];const tool=id?suite.find(t=>t[0]===id):undefined;
   if(!tool)return <span>{problem}</span>;
   const [,,name,,kind]=tool;
-  if(kind==='live')return <span className="has-tool k-live">{problem}<a className="scope-tool" href="#reconciliation-lab" target="_blank" rel="noopener" aria-label={`${name} is live: view the tool`}><i className="live-dot" aria-hidden="true"/>Live · We’ve a tool for this · View <ArrowUpRight size={12}/></a></span>;
+  const liveHref=SHOW[id]?.cta[1]??'#reconciliation-lab';
+  if(kind==='live')return <span className="has-tool k-live">{problem}<a className="scope-tool" href={liveHref} target="_blank" rel="noopener" aria-label={`${name} is live: view the tool`}><i className="live-dot" aria-hidden="true"/>Live · We've a tool for this · View <ArrowUpRight size={12}/></a></span>;
   return <span className={'has-tool k-'+kind}>{problem}<a className="scope-tool" href={'#'+id} title={name} aria-label={`${name}: ${kitchenNote[kind]}. See the preview`}>{kitchenNote[kind]} · Peek</a></span>}
 // "Coming soon" page with a little kitchen theatre while we write. Messages rotate; reduced-motion users get the first one, still.
 const COMING_LINES:Record<string,string[]> = {
@@ -132,7 +134,7 @@ function ArrowLink({children,href='#'}:{children:React.ReactNode,href?:string}){
 // Footer products. Only live ones (last field true) are shown; the rest stay listed here for when they launch.
 const FOOTER_PRODUCTS:[string,string,string,string,boolean?][] = [
   ['Vendor Payable Reconciliation','#reconciliation-lab','live','Live',true],
-  ['Customer Reconciliation','#products-customer','cooking','Cooking'],
+  ['Customer Reconciliation','#buyer-reconciliation-lab','live','Live',true],
   ['GSTR Reconciliation','#products-gstr','simmer','Add-on'],
   ['Invoice Reading & Reconciliation','#products-invoice','prep','In prep'],
   ['Bank Reconciliation','#products-bank','next','Next'],
@@ -319,7 +321,7 @@ function Solutions(){return <section className="page section" id="solutions-page
 type Kind='live'|'cooking'|'simmer'|'prep'|'menu';
 const suite: [string, string, string, string, Kind, string][] = [
   ['products-vendor', '01', 'Vendor Payable Reconciliation', 'Your payables, checked against every vendor’s own books.', 'live', 'Live · go break it'],
-  ['products-customer', '02', 'Customer Reconciliation', 'The same check from the seller’s chair: your receivables against each customer’s books.', 'cooking', 'On the stove'],
+  ['products-customer', '02', 'Customer Reconciliation', 'The same check from the seller’s chair: your receivables against each customer’s books.', 'live', 'Live · go break it'],
   ['products-gstr', '03', 'GSTR Reconciliation', 'Your books against GSTR-1 and GSTR-2B, plugged into both reconciliations.', 'simmer', 'Add-on · simmering'],
   ['products-invoice', '04', 'Invoice Reading & Reconciliation', 'Reads any invoice, then checks it against PO, goods receipt and ledger.', 'prep', 'Prepping ingredients'],
   ['products-bank', '05', 'Bank Reconciliation', 'Your bank statement against your books, line by line.', 'menu', 'On the menu · next'],
@@ -327,7 +329,7 @@ const suite: [string, string, string, string, Kind, string][] = [
 ];
 const SHOW: Record<string,{short:string;points:string[];preview:React.ReactNode;cta:[string,string]}> = {
   'products-vendor': {short:'Vendor recon',points:['Any ledger format','Opening balance checked first','Statement the vendor signs'],preview:<ToolPreview/>,cta:['Open the live tool','#reconciliation-lab']},
-  'products-customer': {short:'Customer recon',points:['Same engine, ledger flipped','Short payments surfaced','Customer signs off'],preview:<ToolPreview mode="customer"/>,cta:['Get first taste','#contact']},
+  'products-customer': {short:'Customer recon',points:['Same engine, ledger flipped','Short payments surfaced','Customer signs off'],preview:<ToolPreview mode="customer"/>,cta:['Open the live demo','#buyer-reconciliation-lab']},
   'products-gstr': {short:'GSTR recon',points:['ITC at risk flagged','Late filers listed','Add-on to both recons'],preview:<GstrPreview/>,cta:['Tell us your GST headache','#contact']},
   'products-invoice': {short:'Invoice reading',points:['PDF, scan or email','PO · receipt · invoice match','Feeds every recon'],preview:<InvoicePreview/>,cta:['Send us your messiest invoice','#contact']},
   'products-bank': {short:'Bank recon',points:['UTR + amount matching','Bank charges proposed','Unknown credits flagged'],preview:<BankPreview/>,cta:['Tell us how many banks','#contact']},
@@ -511,7 +513,7 @@ class PageErrorBoundary extends React.Component<{children:React.ReactNode},{fail
 // Not loaded in the offline bundle, which has no Vercel backend.
 function analyticsRoute(hash:string){const h=hash.replace(/^#/,'');
   if(!h)return '/'; if(h.startsWith('products'))return '/products'; if(h.startsWith('prog-')||h.startsWith('solutions'))return '/solutions';
-  if(h.startsWith('contact'))return '/contact'; if(h.startsWith('insights'))return '/insights'; if(h.startsWith('reconciliation-lab'))return '/reconciliation-lab';
+  if(h.startsWith('contact'))return '/contact'; if(h.startsWith('insights'))return '/insights'; if(h.startsWith('reconciliation-lab'))return '/reconciliation-lab'; if(h.startsWith('buyer-reconciliation-lab'))return '/buyer-reconciliation-lab';
   return '/'+h.split('/')[0].replace(/[^a-z0-9-]/gi,'');}
 function SiteInsights({hash}:{hash:string}){if(OFFLINE_BUILD)return null;const route=analyticsRoute(hash);
   return <><Analytics route={route} path={route}/><SpeedInsights route={route}/></>}
@@ -521,9 +523,9 @@ React.useEffect(()=>{const sp=document.getElementById('splash');if(!sp)return;re
 React.useEffect(()=>{const f=()=>setHash(window.location.hash);window.addEventListener('hashchange',f);return()=>window.removeEventListener('hashchange',f)},[]);
 // Each hash is a separate page, so start it at the top — except #contact-form, which is a jump to the form itself.
 React.useLayoutEffect(()=>{const target=(hash==='#contact-form'||hash.startsWith('#products-')||hash.startsWith('#prog-'))&&document.getElementById(hash.slice(1)); if(target)target.scrollIntoView({behavior:'instant' as ScrollBehavior}); else window.scrollTo({top:0,behavior:'instant' as ScrollBehavior})},[hash]);
-let content=<Home/>; if(hash==='#products'||hash.startsWith('#products-'))content=<Products/>; else if(hash.startsWith('#reconciliation-lab'))content=<ReconciliationLab/>; else if(hash==='#approach')content=<Approach/>; else if(hash==='#insights'||hash.startsWith('#insights/'))content=INSIGHTS_PAGE_LIVE?(hash==='#insights'?<Insights/>:<InsightPost slug={hash.slice(10)}/>):<ComingSoon label="INSIGHTS" id="insights-page"/>; else if(hash==='#resources')content=RESOURCES_PAGE_LIVE?<Resources/>:<ComingSoon label="RESOURCES" id="resources-page"/>; else if(hash.startsWith('#stories/')&&stories.some(st=>'#stories/'+st.id===hash))content=<StoryPage s={stories.find(st=>'#stories/'+st.id===hash)!}/>; else if(hash==='#stories'||hash.startsWith('#stories/'))content=stories.length?<Stories/>:<ComingSoon label="STORIES" id="stories-page" title={<>We’re building the <em>narrative</em></>} lede="Stories from the work — the problem, what we found and what changed — will be told here soon."/>; else if(hash==='#about')content=<About/>; else if(hash==='#contact'||hash==='#contact-form')content=<><CTA/><Contact/></>; else if(hash==='#solutions'||hash==='#solutions-page'||hash.startsWith('#prog-'))content=<Solutions/>; if(!hash&&!OFFLINE_BUILD&&window.location.pathname==='/faq.html')content=<FAQPageView/>;
+let content=<Home/>; if(hash==='#products'||hash.startsWith('#products-'))content=<Products/>; else if(hash.startsWith('#reconciliation-lab'))content=<ReconciliationLab/>; else if(hash.startsWith('#buyer-reconciliation-lab'))content=<ARReconApp/>; else if(hash==='#approach')content=<Approach/>; else if(hash==='#insights'||hash.startsWith('#insights/'))content=INSIGHTS_PAGE_LIVE?(hash==='#insights'?<Insights/>:<InsightPost slug={hash.slice(10)}/>):<ComingSoon label="INSIGHTS" id="insights-page"/>; else if(hash==='#resources')content=RESOURCES_PAGE_LIVE?<Resources/>:<ComingSoon label="RESOURCES" id="resources-page"/>; else if(hash.startsWith('#stories/')&&stories.some(st=>'#stories/'+st.id===hash))content=<StoryPage s={stories.find(st=>'#stories/'+st.id===hash)!}/>; else if(hash==='#stories'||hash.startsWith('#stories/'))content=stories.length?<Stories/>:<ComingSoon label="STORIES" id="stories-page" title={<>We’re building the <em>narrative</em></>} lede="Stories from the work — the problem, what we found and what changed — will be told here soon."/>; else if(hash==='#about')content=<About/>; else if(hash==='#contact'||hash==='#contact-form')content=<><CTA/><Contact/></>; else if(hash==='#solutions'||hash==='#solutions-page'||hash.startsWith('#prog-'))content=<Solutions/>; if(!hash&&!OFFLINE_BUILD&&window.location.pathname==='/faq.html')content=<FAQPageView/>;
 if(!hash&&!OFFLINE_BUILD){const p=window.location.pathname;const m=p.match(/^\/stories\/([a-z0-9-]+)\.html$/);const st=m?stories.find(x=>x.id===m[1]):undefined;if(st)content=<StoryPage s={st}/>;else if(/^\/stories\/(index\.html)?$/.test(p))content=<Stories/>;}
-content=<PageErrorBoundary key={hash.split('/')[0]}>{content}</PageErrorBoundary>; if(hash.startsWith('#reconciliation-lab'))return <><main className="tool-only">{content}</main><SiteInsights hash={hash}/>{!OFFLINE_BUILD&&<Consent/>}</>; return <><Header/><main>{content}</main><Footer/><SiteInsights hash={hash}/>{!OFFLINE_BUILD&&<Consent/>}</>}
+content=<PageErrorBoundary key={hash.split('/')[0]}>{content}</PageErrorBoundary>; if(hash.startsWith('#reconciliation-lab')||hash.startsWith('#buyer-reconciliation-lab'))return <><main className="tool-only">{content}</main><SiteInsights hash={hash}/>{!OFFLINE_BUILD&&<Consent/>}</>; return <><Header/><main>{content}</main><Footer/><SiteInsights hash={hash}/>{!OFFLINE_BUILD&&<Consent/>}</>}
 // Pages rendered to text at build time for /llms-full.txt (scripts/llms-full.tsx). Keep in step with the routes in App.
 export const LLM_PAGES:[string,string,React.ReactNode][] = [
   ['Home','https://www.nxtfoundry.in/',<Home/>],
