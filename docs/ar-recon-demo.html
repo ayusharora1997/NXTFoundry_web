@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customer AR Reconciliation — NXT Recon Lab</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.45;color:#0b100e;background:#f3f4ef}
+:root{--ink:#0b100e;--soft:#3b4440;--muted:#69736d;--line:#e1e4dc;--line2:#eef0ea;--bg2:#f3f4ef;--card:#fff;--lime:#d7ff32;--lime-d:#4a6600;--lime-t:#f4fdd0;--dark:#080d0c;--dark2:#121a17;--dark3:#1c2622;--red:#b93a28;--red-t:#fbe9e5;--amber:#9a6200;--amber-t:#fbf1dc;--green:#2c7a31;--green-t:#e5f3e2;--blue:#2453a3;--blue-t:#e6eefb;--violet:#6243bd;--violet-t:#efeafb;--grey-t:#eef0eb;--r:6px}
+a{color:inherit;text-decoration:none}
+
+/* ── Banner ── */
+.banner{background:var(--lime-t);color:#3d5200;border-bottom:1px solid #e3f2a6;padding:7px 26px;font-size:12px}
+
+/* ── Top chrome ── */
+.top{background:var(--dark);color:#e3e8e4;position:sticky;top:0;z-index:10}
+.top :focus-visible{outline-color:var(--lime)}
+.bar{display:flex;align-items:center;gap:18px;padding:12px 26px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{background:var(--lime);color:var(--dark);font-weight:800;font-size:13px;letter-spacing:-.04em;width:38px;height:38px;display:grid;place-items:center;border-radius:4px;flex:0 0 auto}
+.brand b{display:block;color:#fff;font-size:16px;letter-spacing:-.01em}
+.brand small{color:#8f9a94;font-size:12px}
+.actions{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.act{display:inline-flex;align-items:center;gap:7px;background:transparent;border:1px solid #2c3833;color:#d5dcd7;border-radius:var(--r);padding:7px 11px;font-size:13px;cursor:pointer}
+.act:hover{border-color:#5d6b64;color:#fff}
+.avatar{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--dark2);color:var(--lime);font-size:10.5px;font-weight:800;flex:0 0 auto}
+.user{display:flex;align-items:center;gap:8px;background:var(--dark2);border:1px solid #2c3833;border-radius:var(--r);padding:5px 10px;cursor:pointer}
+.user select{background:none;border:none;color:#fff;font:inherit;cursor:pointer;-webkit-appearance:none;padding-right:14px}
+
+/* ── Main tabs ── */
+.nav{display:flex;border-top:1px solid #1f2a25;overflow-x:auto}
+.nav a{position:relative;display:flex;align-items:center;gap:8px;padding:12px 22px;color:#cfd6d1;font-size:14px;font-weight:600;white-space:nowrap;transition:background .15s;border-right:1px solid #1f2a25}
+.nav a:last-child{border-right:0}
+.nav a:hover{background:var(--dark2)}
+.nav a.on{background:var(--dark2);box-shadow:inset 0 -3px 0 var(--lime);color:#fff}
+.nav a .icon{width:18px;height:18px;opacity:.6}
+.nav a.on .icon{opacity:1;color:var(--lime)}
+
+/* ── Sub-tabs ── */
+.subnav{display:flex;align-items:center;gap:0;border-top:1px solid #1f2a25;padding:0 26px;background:var(--dark2)}
+.subnav a{padding:10px 16px;color:#8f9a94;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;transition:color .15s}
+.subnav a:hover{color:#cfd6d1}
+.subnav a.on{color:var(--lime);box-shadow:inset 0 -2px 0 var(--lime)}
+.subnav a em{font-style:normal;background:#26312c;color:var(--lime);font-size:11px;border-radius:10px;padding:1px 7px;margin-left:6px}
+.subnav a em.ok{background:#1a4a1f;color:#6fdc73}
+.subnav a em.warn{background:#5a3800;color:#f0c35c}
+.subnav .help{margin-left:auto;display:flex;align-items:center;gap:5px;color:#8f9a94;cursor:pointer;font-size:13px}
+.subnav .help:hover{color:#fff}
+
+/* ── Context bar ── */
+.context{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 26px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.context b{font-size:14px}
+.context span{color:var(--muted);font-size:13px}
+.context-r{display:flex;align-items:center;gap:8px}
+
+/* ── Pickers ── */
+.picker{background:var(--dark2);border:1px solid #2c3833;border-radius:var(--r);padding:7px 12px;color:#fff;font:inherit;cursor:pointer;min-width:220px}
+.picker:hover{border-color:#5d6b64}
+
+/* ── Page ── */
+.main{padding:22px 26px 56px;max-width:1500px;margin:0 auto}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap;margin:0 0 18px}
+.head h1{font-size:28px;letter-spacing:-.03em;line-height:1.1;margin:4px 0 6px}
+.head p{margin:0;color:var(--soft);font-size:15px}
+.head-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.k{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700}
+
+/* ── Tiles ── */
+.tiles{display:flex;gap:0;border:1px solid var(--line);border-radius:var(--r);overflow-x:auto;margin-bottom:18px;background:var(--card)}
+.tile{flex:1;min-width:110px;padding:14px 16px;border-right:1px solid var(--line);cursor:pointer;transition:background .15s}
+.tile:last-child{border-right:0}
+.tile:hover{background:var(--bg2)}
+.tile span{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px;line-height:1.3}
+.tile b{font-size:20px;font-variant-numeric:tabular-nums;display:block;letter-spacing:-.02em}
+.tile.red{border-left:3px solid var(--red)}
+.tile.red b{color:var(--red)}
+.tile.amber b{color:var(--amber)}
+.tile.green b{color:var(--green)}
+.tile.blue b{color:var(--blue)}
+.tile.violet b{color:var(--violet)}
+
+/* ── Collapsible ── */
+.coll-toggle{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);cursor:pointer;margin-bottom:12px;border:0;background:none;font:inherit;font-weight:600}
+.coll-toggle:hover{color:var(--ink)}
+
+/* ── Card ── */
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:18px;overflow:hidden}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line)}
+.card-head h2{font-size:16px;letter-spacing:-.01em}
+.card-tip{color:var(--muted);font-size:12px}
+
+/* ── Tables ── */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;padding:10px 14px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);background:var(--bg2);position:sticky;top:0;white-space:nowrap}
+.tbl td{padding:10px 14px;border-bottom:1px solid var(--line2);vertical-align:top}
+.tbl tr:hover{background:var(--line2)}
+.tbl .ar{text-align:right}
+.tbl .stack b{display:block}
+.tbl .stack small{color:var(--muted);font-size:11px}
+.tbl code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--line2);padding:1px 5px;border-radius:4px}
+.neg{color:var(--red)}
+.ok{color:var(--green);font-weight:600}
+
+/* ── Pills ── */
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:4px;white-space:nowrap;background:var(--grey-t);color:var(--soft)}
+.pill.green{background:var(--green-t);color:var(--green)}
+.pill.red{background:var(--red-t);color:var(--red)}
+.pill.amber{background:var(--amber-t);color:var(--amber)}
+.pill.blue{background:var(--blue-t);color:var(--blue)}
+.pill.violet{background:var(--violet-t);color:var(--violet)}
+
+/* ── Dot ── */
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:0 0 auto}
+.dot.green{background:#3f9a44}.dot.red{background:#d2513d}.dot.amber{background:#e0a32e}.dot.blue{background:var(--blue)}.dot.violet{background:var(--violet)}.dot.grey{background:#b9c0b9}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid #cfd4ca;background:var(--card);color:var(--ink);border-radius:var(--r);padding:8px 13px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.lime{background:var(--lime);border-color:#b9de1c;color:var(--dark)}
+.btn.lime:hover{background:#c9f31f}
+.btn.small{padding:5px 10px;font-size:12px}
+.btn.ghost{background:transparent}
+
+/* ── KPI row ── */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:18px}
+.kpi{background:var(--card);padding:16px 18px}
+.kpi span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:700;display:block}
+.kpi b{display:block;font-size:22px;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi small{color:var(--muted);font-size:12px}
+.kpi.key{border-left:3px solid var(--lime)}
+
+/* ── Owner ── */
+.owner{display:inline-flex;align-items:center;gap:6px}
+
+/* ── Search bar ── */
+.search{display:flex;align-items:center;gap:10px;padding:10px 18px}
+.search input{flex:1;border:1px solid var(--line);border-radius:var(--r);padding:8px 12px;font:inherit}
+
+/* ── Selects ── */
+.sel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:7px 12px;font:inherit;color:var(--ink);cursor:pointer}
+
+/* ── Notes ── */
+.note{margin:10px 18px 16px;font-size:13px;color:var(--soft);background:var(--grey-t);border-left:3px solid #c5cbbf;padding:9px 12px;border-radius:0 var(--r) var(--r) 0}
+.note.warn{background:var(--amber-t);border-color:#e0b04a}
+.note.ok-note{background:var(--green-t);border-color:#8cc483}
+
+/* ── Settings rows ── */
+.setting{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--line2)}
+.setting b{display:block}
+.setting small{color:var(--muted);font-size:12px}
+.setting input[type="text"]{border:1px solid var(--line);border-radius:var(--r);padding:5px 8px;width:70px;text-align:center;font:inherit}
+
+/* ── Planned screen ── */
+.planned{text-align:center;padding:60px 20px;color:var(--muted)}
+.planned .mark{margin:0 auto 16px;width:48px;height:48px;font-size:16px}
+.planned b{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
+
+/* ── Board (kanban) ── */
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.col{background:var(--bg2);border-radius:8px;padding:0;overflow:hidden}
+.col header{padding:12px 14px;display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--line)}
+.col header b{flex:1;font-size:14px}
+.col header em{font-style:normal;background:var(--line);border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700}
+.col header small{color:var(--muted);font-size:12px}
+.col.amber header{border-bottom-color:var(--amber)}
+.col.blue header{border-bottom-color:var(--blue)}
+.col.violet header{border-bottom-color:var(--violet)}
+.col.green header{border-bottom-color:var(--green)}
+.cards{padding:10px;display:flex;flex-direction:column;gap:8px;min-height:80px}
+.crd{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.crd .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.crd .imp{font-weight:700;font-variant-numeric:tabular-nums}
+.crd p{font-size:13px;margin:4px 0}
+.crd small{color:var(--muted);font-size:12px}
+.crd .bot{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+
+/* ── Insights row ── */
+.insights{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:18px}
+.ins{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.big2{font-size:32px;font-weight:700;letter-spacing:-.03em;display:block;margin:4px 0}
+
+/* ── Aging bars ── */
+.age{display:flex;align-items:flex-end;gap:12px;justify-content:center}
+.age button{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;cursor:pointer;font:inherit}
+.age .bar{width:28px;background:var(--line2);border-radius:4px 4px 0 0;position:relative;overflow:hidden}
+.age .bar i{display:block;width:100%;background:var(--lime);position:absolute;bottom:0;border-radius:4px 4px 0 0;transition:height .3s}
+.age b{font-size:14px}
+.age small{font-size:11px;color:var(--muted)}
+
+/* ── Horizontal bars ── */
+.hbars{list-style:none;display:flex;flex-direction:column;gap:6px}
+.hbars button{display:grid;grid-template-columns:100px 24px 1fr;align-items:center;gap:8px;border:0;background:none;text-align:left;font:inherit;cursor:pointer;padding:4px 0}
+.hbars button span{font-size:13px;color:var(--soft)}
+.hbars button b{font-size:13px;text-align:right}
+.hbars button i{display:block;height:6px;background:var(--lime);border-radius:3px}
+
+/* ── Sign-off ── */
+.sign{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:var(--r);overflow:hidden;margin:0 18px 16px}
+.sign>div{background:var(--card);padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.sign span:first-child{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:700}
+
+/* ── Drop zone ── */
+.drop{border:2px dashed var(--line);border-radius:8px;padding:30px;text-align:center;color:var(--muted);cursor:pointer;transition:border-color .15s}
+.drop:hover{border-color:var(--lime-d)}
+.drop b{display:block;color:var(--ink);margin:8px 0 4px}
+
+/* ── Steps ── */
+.steps{display:flex;gap:0;margin:0 0 18px;list-style:none;counter-reset:step}
+.steps li{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px;background:var(--bg2);border-right:1px solid var(--line);position:relative}
+.steps li:first-child{border-radius:8px 0 0 8px}
+.steps li:last-child{border-radius:0 8px 8px 0;border-right:0}
+.steps li span{width:26px;height:26px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--muted)}
+.steps li b{font-size:13px}
+.steps li small{font-size:11px;color:var(--muted)}
+.steps li.done span{background:var(--green-t);color:var(--green)}
+.steps li.done b{color:var(--green)}
+.steps li.cur span{background:var(--lime);color:var(--dark)}
+.steps li.cur b{font-weight:700}
+
+/* ── Reports ── */
+.vcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.vcard{background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.vcard header{padding:16px 18px}
+.vcard header b{display:block;font-size:15px}
+.vcard header small{color:var(--muted);font-size:12px}
+.vcard footer{padding:10px 18px;border-top:1px solid var(--line);display:flex;gap:6px;background:var(--bg2)}
+
+/* ── Mismatch buckets ── */
+.buckets{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-bottom:18px}
+.bucket{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer;transition:border-color .15s}
+.bucket:hover{border-color:var(--lime-d)}
+.bucket span{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+.bucket b{font-size:20px;display:block}
+.bucket small{font-size:12px;color:var(--muted)}
+
+/* ── Responsive ── */
+@media(max-width:1100px){.board{grid-template-columns:1fr 1fr}.insights{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.board{grid-template-columns:1fr}.tiles{flex-wrap:wrap}.nav{flex-wrap:wrap}}
+
+/* ── Hide all screens by default ── */
+.screen{display:none}
+.screen.active{display:block}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════ TOP CHROME ══════════════════════════ -->
+<div class="top">
+  <div class="bar">
+    <div class="brand">
+      <span class="mark">NXT</span>
+      <div><b>Customer AR Reconciliation</b><small>Meridian Consumer Products Pvt. Ltd. · seller workspace</small></div>
+    </div>
+    <div class="actions">
+      <button class="act" onclick="showScreen('audit','recon')">&#x1f4ac; Audit log</button>
+      <div class="user">
+        <span class="avatar">PN</span>
+        <select>
+          <option>Priya Nair · AR Controller</option>
+          <option>Arjun Mehta · Finance Manager</option>
+          <option>V. Rao · Preparer</option>
+          <option>S. Desai · Preparer</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <nav class="nav" id="mainNav">
+    <a href="#" class="on" data-tab="debit" onclick="switchTab(this,'debit')">&#x1F4C4; Debit Mapping</a>
+    <a href="#" data-tab="recon" onclick="switchTab(this,'recon')">&#x2705; Reconciliation</a>
+    <a href="#" data-tab="balance" onclick="switchTab(this,'balance')">&#x1F6E1; Balance Confirmation</a>
+    <a href="#" data-tab="tds" onclick="switchTab(this,'tds')">&#x1F4B0; TDS Adjustments</a>
+    <a href="#" data-tab="gst" onclick="switchTab(this,'gst')">&#x1F4CA; GST (GSTR-1)</a>
+    <a href="#" data-tab="admin" onclick="switchTab(this,'admin')">&#x2699; Admin Settings</a>
+  </nav>
+  <nav class="subnav" id="reconSub" style="display:none">
+    <a href="#" class="on" data-sub="dash" onclick="switchSub(this,'dash')">Dashboard</a>
+    <a href="#" data-sub="upload" onclick="switchSub(this,'upload')">Customer Ledger Upload</a>
+    <a href="#" data-sub="matched" onclick="switchSub(this,'matched')">Reconciled Transactions</a>
+    <a href="#" data-sub="unmatched" onclick="switchSub(this,'unmatched')">Unreconciled Transactions <em class="warn">12</em></a>
+    <a href="#" data-sub="statement" onclick="switchSub(this,'statement')">Reconciliation Statement <em class="ok">&#x2713;</em></a>
+    <a href="#" class="help">&#x2139; Help</a>
+  </nav>
+</div>
+
+<p class="banner">Illustrative NXT Foundry demo &middot; synthetic data, in-memory only. The seller, customers, people and every figure are fictional; the user switcher stands in for sign-in and permissions.</p>
+
+<!-- ══════════════════════════ CONTEXT BAR (shown on sub-screens) ══════════════════════════ -->
+<div class="context" id="contextBar" style="display:none">
+  <div>
+    <b>Tridev Retail Distributors</b>
+    <span> &middot; TRD-2001 &middot; Meridian Consumer &middot; Foods &middot; INR &middot; Monthly</span>
+  </div>
+  <div class="context-r">
+    <span class="pill blue">AI ready</span>
+    <b>October 2026</b>
+  </div>
+</div>
+
+<!-- ══════════════════════════ 1. DEBIT MAPPING ══════════════════════════ -->
+<div class="screen active" id="screen-debit">
+<div class="main">
+  <div class="head">
+    <div><h1>Debit Mapping</h1><p>Master mapping between your customers and their legal / GST entities. Keep this clean for the match engine.</p></div>
+    <div class="head-actions">
+      <button class="btn">Import from ERP</button>
+      <button class="btn lime">+ Add customer</button>
+    </div>
+  </div>
+
+  <div class="kpis" style="grid-template-columns:repeat(5,1fr)">
+    <div class="kpi key"><span>TOTAL CUSTOMERS</span><b>10</b></div>
+    <div class="kpi"><span>ACTIVE</span><b style="color:var(--green)">8</b></div>
+    <div class="kpi"><span>MULTIPLE GSTINS</span><b>3</b></div>
+    <div class="kpi"><span>TDS APPLICABLE</span><b>7</b></div>
+    <div class="kpi"><span>UNMAPPED</span><b style="color:var(--red)">1</b></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Customer Master</h2><span class="card-tip">Click a row to edit &middot; GSTIN validated against GSTN portal</span></div>
+    <div class="search"><input placeholder="Search &middot; separate terms with commas, * matches anything" /><button class="btn small">Columns</button><button class="btn small">&#x2B07; Export</button></div>
+    <table class="tbl">
+      <thead><tr><th>Customer</th><th>GSTIN</th><th>PAN</th><th>TDS Section</th><th>TDS Rate</th><th>Credit Terms</th><th>Contact</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><div class="stack"><b>Tridev Retail Distributors</b><small>TRD-2001 &middot; Foods</small></div></td><td><code>29SYNTH2001T1Z</code></td><td>SYNTH2001T</td><td>194C</td><td>2%</td><td>30 days</td><td>A. Sharma</td><td><span class="pill green">Active</span></td></tr>
+        <tr><td><div class="stack"><b>Bharat FMCG Holdings</b><small>BHT-2002 &middot; FMCG</small></div></td><td><code>27SYNTH2002B1Z</code></td><td>SYNTH2002B</td><td>194C</td><td>2%</td><td>45 days</td><td>P. Verma</td><td><span class="pill green">Active</span></td></tr>
+        <tr><td><div class="stack"><b>Skyline Supermarkets Ltd.</b><small>SKY-2003 &middot; Retail</small></div></td><td><code>33SYNTH2003S1Z</code></td><td>SYNTH2003S</td><td>194J</td><td>10%</td><td>30 days</td><td>R. Murugan</td><td><span class="pill green">Active</span></td></tr>
+        <tr><td><div class="stack"><b>Galaxy Distribution Co.</b><small>GAL-2004 &middot; Distribution</small></div></td><td><code>36SYNTH2004G1Z</code></td><td>SYNTH2004G</td><td>194C</td><td>1%</td><td>60 days</td><td>S. Reddy</td><td><span class="pill green">Active</span></td></tr>
+        <tr><td><div class="stack"><b>Premier Foods & Beverages</b><small>PRM-2005 &middot; Foods</small></div></td><td><code>29SYNTH2005P1Z</code></td><td>SYNTH2005P</td><td>194C</td><td>2%</td><td>30 days</td><td>K. Nayak</td><td><span class="pill green">Active</span></td></tr>
+        <tr><td><div class="stack"><b>Vishwa Mart Pvt. Ltd.</b><small>VIS-2006 &middot; Retail</small></div></td><td><code>29SYNTH2006V1Z</code></td><td>SYNTH2006V</td><td>194C</td><td>2%</td><td>45 days</td><td>M. Hegde</td><td><span class="pill green">Active</span></td></tr>
+        <tr><td><div class="stack"><b>Coastal Foods Trading</b><small>CST-2007 &middot; Trading</small></div></td><td><code>32SYNTH2007C1Z</code></td><td>SYNTH2007C</td><td>194C</td><td>1%</td><td>30 days</td><td>J. Nambiar</td><td><span class="pill green">Active</span></td></tr>
+        <tr><td><div class="stack"><b>Metro Wholesale Pvt. Ltd.</b><small>MET-2008 &middot; Wholesale</small></div></td><td><code>29SYNTH2008M1Z</code></td><td>SYNTH2008M</td><td>194C</td><td>2%</td><td>30 days</td><td>D. Kulkarni</td><td><span class="pill green">Active</span></td></tr>
+        <tr><td><div class="stack"><b>Lakeview Chain Stores</b><small>LKV-2009 &middot; Retail</small></div></td><td><code>29SYNTH2009L1Z</code></td><td>SYNTH2009L</td><td>194J</td><td>10%</td><td>45 days</td><td>T. Bhat</td><td><span class="pill green">Active</span></td></tr>
+        <tr><td><div class="stack"><b>Valley Trading Co.</b><small>VLY-2010 &middot; Trading</small></div></td><td style="color:var(--red)"><em>Missing</em></td><td>SYNTH2010V</td><td>194C</td><td>2%</td><td>30 days</td><td>N. Gowda</td><td><span class="pill red">Unmapped</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════ 2. RECONCILIATION — DASHBOARD ══════════════════════════ -->
+<div class="screen" id="screen-dash">
+<div class="main">
+  <div class="head">
+    <div><h1>Reconciliation dashboard</h1><p>Every customer, where its current period stands, and how its difference breaks down by the period each open item came from.</p></div>
+    <div class="head-actions">
+      <select class="sel"><option>All entities</option><option>Meridian Consumer Products</option></select>
+      <select class="sel"><option>All business units</option><option>Foods</option><option>FMCG</option><option>Retail</option></select>
+    </div>
+  </div>
+
+  <button class="coll-toggle">&#x25BC; Hide summary</button>
+
+  <div class="tiles">
+    <div class="tile"><span>Customer Relationships</span><b>10</b></div>
+    <div class="tile amber"><span>Ledgers Awaited</span><b>2</b></div>
+    <div class="tile red"><span>Opening Check Failing</span><b>1</b></div>
+    <div class="tile violet"><span>With Customer for Sign-off</span><b>1</b></div>
+    <div class="tile"><span>Open Items</span><b>42</b></div>
+    <div class="tile"><span>Unmatched Value</span><b>&#x20B9;28.4 L</b></div>
+    <div class="tile amber"><span>Suggested Matches</span><b>6</b></div>
+    <div class="tile"><span>Partially Reconciled</span><b>2</b></div>
+    <div class="tile violet"><span>Customer Requests</span><b>1</b></div>
+    <div class="tile red"><span>Customer Concerns Raised</span><b>1</b></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Customers</h2><span class="card-tip">Click a customer to see its balances and each annexure.</span></div>
+    <div class="search"><input placeholder="Search &middot; separate terms with commas, * matches anything" /><button class="btn small">Columns</button><button class="btn small">&#x2B07;</button></div>
+    <table class="tbl">
+      <thead><tr><th>Customer</th><th>Period</th><th>Status</th><th class="ar">Seller closing</th><th class="ar">Customer closing</th><th class="ar">Difference</th><th class="ar">Matched</th><th class="ar">Open S / C</th><th class="ar">Suggested</th><th class="ar">Partial</th><th class="ar">Customer requests</th></tr></thead>
+      <tbody>
+        <tr><td><span class="owner"><span class="dot blue"></span> <div class="stack"><b>Tridev Retail Distributors</b><small>TRD-2001 &middot; Foods &middot; INR</small></div></span></td><td><b>October 2026</b></td><td><span class="pill blue">AI ready</span></td><td class="ar">&#x20B9;24,56,000</td><td class="ar">&#x20B9;23,91,500</td><td class="ar"><b class="neg">-&#x20B9;64,500</b></td><td class="ar">6</td><td class="ar">3 / 2</td><td class="ar">2</td><td class="ar">1</td><td class="ar"><span style="color:var(--muted)">0</span></td></tr>
+        <tr><td><span class="owner"><span class="dot red"></span> <div class="stack"><b>Bharat FMCG Holdings</b><small>BHT-2002 &middot; FMCG &middot; INR</small></div></span></td><td><b>October 2026</b></td><td><span class="pill red">Disputed</span></td><td class="ar">&#x20B9;58,12,000</td><td class="ar">&#x20B9;55,65,500</td><td class="ar"><b class="neg">-&#x20B9;2,46,500</b></td><td class="ar">4</td><td class="ar">4 / 3</td><td class="ar">1</td><td class="ar">0</td><td class="ar"><span style="color:var(--muted)">0</span></td></tr>
+        <tr><td><span class="owner"><span class="dot green"></span> <div class="stack"><b>Skyline Supermarkets Ltd.</b><small>SKY-2003 &middot; Retail &middot; INR</small></div></span></td><td><b>October 2026</b></td><td><span class="pill green">Signed off</span></td><td class="ar">&#x20B9;18,90,000</td><td class="ar">&#x20B9;18,90,000</td><td class="ar"><b class="ok">0</b></td><td class="ar">12</td><td class="ar">0 / 0</td><td class="ar"><span style="color:var(--muted)">0</span></td><td class="ar"><span style="color:var(--muted)">0</span></td><td class="ar"><span style="color:var(--muted)">0</span></td></tr>
+        <tr><td><span class="owner"><span class="dot grey"></span> <div class="stack"><b>Galaxy Distribution Co.</b><small>GAL-2004 &middot; Distribution &middot; INR</small></div></span></td><td><b>October 2026</b></td><td><span class="pill">Awaiting ledgers</span></td><td class="ar">&#x20B9;32,40,000</td><td class="ar">&mdash;</td><td class="ar">&mdash;</td><td class="ar">0</td><td class="ar">0 / 0</td><td class="ar"><span style="color:var(--muted)">0</span></td><td class="ar"><span style="color:var(--muted)">0</span></td><td class="ar"><span style="color:var(--muted)">0</span></td></tr>
+        <tr><td><span class="owner"><span class="dot amber"></span> <div class="stack"><b>Premier Foods & Beverages</b><small>PRM-2005 &middot; Foods &middot; INR</small></div></span></td><td><b>October 2026</b></td><td><span class="pill amber">In review</span></td><td class="ar">&#x20B9;15,67,000</td><td class="ar">&#x20B9;15,22,500</td><td class="ar"><b class="neg">-&#x20B9;44,500</b></td><td class="ar">8</td><td class="ar">2 / 1</td><td class="ar">1</td><td class="ar">0</td><td class="ar"><span style="color:var(--muted)">0</span></td></tr>
+        <tr><td><span class="owner"><span class="dot violet"></span> <div class="stack"><b>Vishwa Mart Pvt. Ltd.</b><small>VIS-2006 &middot; Retail &middot; INR</small></div></span></td><td><b>October 2026</b></td><td><span class="pill violet">With customer</span></td><td class="ar">&#x20B9;9,80,000</td><td class="ar">&#x20B9;9,80,000</td><td class="ar"><b class="ok">0</b></td><td class="ar">10</td><td class="ar">0 / 0</td><td class="ar"><span style="color:var(--muted)">0</span></td><td class="ar"><span style="color:var(--muted)">0</span></td><td class="ar"><span style="color:var(--muted)">0</span></td></tr>
+        <tr><td><span class="owner"><span class="dot green"></span> <div class="stack"><b>Coastal Foods Trading</b><small>CST-2007 &middot; Trading &middot; INR</small></div></span></td><td><b>October 2026</b></td><td><span class="pill green">Statement prepared</span></td><td class="ar">&#x20B9;7,56,000</td><td class="ar">&#x20B9;7,56,000</td><td class="ar"><b class="ok">0</b></td><td class="ar">9</td><td class="ar">0 / 0</td><td class="ar"><span style="color:var(--muted)">0</span></td><td class="ar"><span style="color:var(--muted)">0</span></td><td class="ar">1 pending</td></tr>
+        <tr><td><span class="owner"><span class="dot blue"></span> <div class="stack"><b>Metro Wholesale Pvt. Ltd.</b><small>MET-2008 &middot; Wholesale &middot; INR</small></div></span></td><td><b>October 2026</b></td><td><span class="pill blue">Matching</span></td><td class="ar">&#x20B9;41,20,000</td><td class="ar">&#x20B9;40,85,000</td><td class="ar"><b class="neg">-&#x20B9;35,000</b></td><td class="ar">14</td><td class="ar">2 / 1</td><td class="ar">2</td><td class="ar">1</td><td class="ar"><span style="color:var(--muted)">0</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════ 2b. RECON — CUSTOMER LEDGER UPLOAD ══════════════════════════ -->
+<div class="screen" id="screen-upload">
+<div class="main">
+  <div class="head">
+    <div><h1>Customer Ledger Upload</h1><p>Upload the customer's statement, review AI-standardised output, and confirm matches.</p></div>
+    <div class="head-actions">
+      <select class="picker"><option>Tridev Retail Distributors &middot; TRD-2001</option><option>Bharat FMCG Holdings &middot; BHT-2002</option><option>Metro Wholesale &middot; MET-2008</option></select>
+      <select class="picker" style="min-width:140px"><option>October 2026</option><option>September 2026</option></select>
+    </div>
+  </div>
+  <div class="drop" style="margin-bottom:18px">
+    <b>Drop customer statement here</b>
+    <small>CSV, XLSX, Tally XML, SAP ALV export or PDF &middot; drag and drop or click</small>
+  </div>
+  <ul class="steps">
+    <li class="done"><span>1</span><b>Upload</b><small>Complete</small></li>
+    <li class="done"><span>2</span><b>Column mapping</b><small>Complete</small></li>
+    <li class="cur"><span>3</span><b>Classification</b><small>In progress</small></li>
+    <li><span>4</span><b>Match engine</b><small>Pending</small></li>
+    <li><span>5</span><b>Results</b><small>Pending</small></li>
+  </ul>
+  <div class="card">
+    <div class="card-head"><h2>Customer ledger (raw upload)</h2><span class="pill green">8 rows</span></div>
+    <table class="tbl">
+      <thead><tr><th>Date</th><th>Document</th><th>Reference</th><th>Narration</th><th class="ar">Debit</th><th class="ar">Credit</th><th class="ar">Balance</th><th>Class</th><th class="ar">Confidence</th></tr></thead>
+      <tbody>
+        <tr><td>05-Oct-2026</td><td><code>PAY/TRD/2026/445</code></td><td><code>INV/MER/4521</code></td><td>Payment against invoice 4521</td><td class="ar"></td><td class="ar">&#x20B9;2,45,000</td><td class="ar">-&#x20B9;2,45,000</td><td><span class="pill green">Payment</span></td><td class="ar"><b>98%</b></td></tr>
+        <tr><td>08-Oct-2026</td><td><code>PAY/TRD/2026/446</code></td><td><code>INV/MER/4522</code></td><td>Payment against inv 4522 (TDS)</td><td class="ar"></td><td class="ar">&#x20B9;1,78,360</td><td class="ar">-&#x20B9;4,23,360</td><td><span class="pill blue">Payment+TDS</span></td><td class="ar"><b>92%</b></td></tr>
+        <tr><td>10-Oct-2026</td><td><code>DN/TRD/2026/089</code></td><td></td><td>Debit note - quality claim batch B</td><td class="ar">&#x20B9;32,000</td><td class="ar"></td><td class="ar">-&#x20B9;3,91,360</td><td><span class="pill amber">Debit Note</span></td><td class="ar"><b>95%</b></td></tr>
+        <tr><td>12-Oct-2026</td><td><code>PAY/TRD/2026/450</code></td><td><code>UTR4100098</code></td><td>NEFT payment - multiple invoices</td><td class="ar"></td><td class="ar">&#x20B9;4,27,000</td><td class="ar">-&#x20B9;8,18,360</td><td><span class="pill green">Payment</span></td><td class="ar"><b>96%</b></td></tr>
+        <tr><td>18-Oct-2026</td><td><code>PAY/TRD/2026/452</code></td><td></td><td>Short payment - rate dispute</td><td class="ar"></td><td class="ar">&#x20B9;48,500</td><td class="ar">-&#x20B9;5,56,860</td><td><span class="pill red">Short-pay</span></td><td class="ar"><b>72%</b></td></tr>
+        <tr><td>20-Oct-2026</td><td><code>TDS/TRD/2026/078</code></td><td><code>INV/MER/4522</code></td><td>TDS certificate u/s 194C</td><td class="ar"></td><td class="ar">&#x20B9;3,640</td><td class="ar">-&#x20B9;5,60,500</td><td><span class="pill violet">TDS</span></td><td class="ar"><b>99%</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Our ledger (ERP)</h2><span class="card-tip">Source: SAP &middot; Last sync: 01-Nov-2026 09:30</span></div>
+    <table class="tbl">
+      <thead><tr><th>Date</th><th>Document</th><th>Type</th><th class="ar">Debit</th><th class="ar">Credit</th><th class="ar">Balance</th></tr></thead>
+      <tbody>
+        <tr><td>01-Oct-2026</td><td><code>INV/MER/2026/4521</code></td><td>Invoice</td><td class="ar">&#x20B9;2,45,000</td><td class="ar"></td><td class="ar">&#x20B9;2,45,000</td></tr>
+        <tr><td>05-Oct-2026</td><td><code>INV/MER/2026/4522</code></td><td>Invoice</td><td class="ar">&#x20B9;1,82,000</td><td class="ar"></td><td class="ar">&#x20B9;4,27,000</td></tr>
+        <tr><td>08-Oct-2026</td><td><code>INV/MER/2026/4525</code></td><td>Invoice</td><td class="ar">&#x20B9;3,10,000</td><td class="ar"></td><td class="ar">&#x20B9;7,37,000</td></tr>
+        <tr><td>10-Oct-2026</td><td><code>RCT/MER/2026/891</code></td><td>Receipt</td><td class="ar"></td><td class="ar">&#x20B9;2,45,000</td><td class="ar">&#x20B9;4,92,000</td></tr>
+        <tr><td>15-Oct-2026</td><td><code>CN/MER/2026/078</code></td><td>Credit Note</td><td class="ar"></td><td class="ar">&#x20B9;45,000</td><td class="ar">&#x20B9;4,47,000</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════ 2c. RECONCILED TRANSACTIONS ══════════════════════════ -->
+<div class="screen" id="screen-matched">
+<div class="main">
+  <div class="head"><div><h1>Reconciled Transactions</h1><p>All confirmed matches for the selected customer and period.</p></div></div>
+  <div class="card">
+    <div class="card-head"><h2>Matched pairs</h2><span class="pill green">6 matched</span></div>
+    <table class="tbl">
+      <thead><tr><th>Our document</th><th>Customer document</th><th>Date</th><th>Type</th><th class="ar">Our amount</th><th class="ar">Their amount</th><th class="ar">Diff</th><th>Match rule</th><th class="ar">Confidence</th></tr></thead>
+      <tbody>
+        <tr><td><code>INV/MER/2026/4521</code></td><td><code>INV/MER/2026/4521</code></td><td>05-Oct-2026</td><td>Invoice</td><td class="ar">&#x20B9;2,45,000</td><td class="ar">&#x20B9;2,45,000</td><td class="ar">&mdash;</td><td><small>Pass 1: Invoice + amount exact</small></td><td class="ar"><b>100%</b></td></tr>
+        <tr><td><code>INV/MER/2026/4522</code></td><td><code>INV/MER/2026/4522</code></td><td>08-Oct-2026</td><td>Invoice</td><td class="ar">&#x20B9;1,82,000</td><td class="ar">&#x20B9;1,78,360</td><td class="ar"><span class="neg">&#x20B9;3,640</span></td><td><small>Pass 2: Invoice exact, within TDS band</small></td><td class="ar"><b>95%</b></td></tr>
+        <tr><td><code>RCT/MER/2026/891</code></td><td><code>PAY/TRD/2026/445</code></td><td>12-Oct-2026</td><td>Receipt</td><td class="ar">&#x20B9;4,27,000</td><td class="ar">&#x20B9;4,27,000</td><td class="ar">&mdash;</td><td><small>Pass 3: Reference/UTR + amount</small></td><td class="ar"><b>95%</b></td></tr>
+        <tr><td><code>CN/MER/2026/078</code></td><td><code>CN/MER/2026/078</code></td><td>15-Oct-2026</td><td>Credit Note</td><td class="ar">-&#x20B9;45,000</td><td class="ar">-&#x20B9;45,000</td><td class="ar">&mdash;</td><td><small>Pass 1: Invoice + amount exact</small></td><td class="ar"><b>100%</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════ 2d. UNRECONCILED TRANSACTIONS ══════════════════════════ -->
+<div class="screen" id="screen-unmatched">
+<div class="main">
+  <div class="head"><div><h1>Unreconciled Transactions</h1><p>Items that need attention &mdash; confirm, split, merge, reclassify or raise a dispute.</p></div></div>
+  <div class="insights">
+    <div class="ins"><span class="k">OPEN ITEMS</span><span class="big2">12</span><small>&#x20B9;4.86 L at risk</small></div>
+    <div class="ins"><span class="k">AGING</span>
+      <div class="age" style="height:90px;margin-top:8px">
+        <button><div class="bar" style="height:60px"><i style="height:25%"></i></div><b>3</b><small>0&ndash;7 d</small></button>
+        <button><div class="bar" style="height:60px"><i style="height:55%"></i></div><b>5</b><small>8&ndash;30 d</small></button>
+        <button><div class="bar" style="height:60px"><i style="height:15%"></i></div><b>3</b><small>31&ndash;60 d</small></button>
+        <button><div class="bar" style="height:60px"><i style="height:8%"></i></div><b>1</b><small>60+ d</small></button>
+      </div>
+    </div>
+    <div class="ins"><span class="k">BY REASON CODE</span>
+      <ul class="hbars" style="margin-top:8px">
+        <button><span>Short-pay</span><b>3</b><i style="width:50%"></i></button>
+        <button><span>Timing</span><b>4</b><i style="width:65%"></i></button>
+        <button><span>TDS</span><b>2</b><i style="width:30%"></i></button>
+        <button><span>CN mismatch</span><b>2</b><i style="width:30%"></i></button>
+        <button><span>Missing inv</span><b>1</b><i style="width:16%"></i></button>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <table class="tbl">
+      <thead><tr><th>Side</th><th>Document</th><th>Date</th><th>Type</th><th class="ar">Amount</th><th>Reason</th><th class="ar">Aging</th><th>Owner</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill">Customer</span></td><td><code>PAY/TRD/2026/450</code></td><td>18-Oct</td><td>Short payment</td><td class="ar">&#x20B9;48,500</td><td><span class="pill red">Short-pay</span></td><td class="ar">15d</td><td><span class="owner"><span class="avatar">SL</span> Sales</span></td><td><span class="pill blue">Under review</span></td><td><button class="btn small">Confirm</button></td></tr>
+        <tr><td><span class="pill">Seller</span></td><td><code>INV/MER/2026/4528</code></td><td>14-Oct</td><td>Missing</td><td class="ar">&#x20B9;1,56,000</td><td><span class="pill amber">Timing</span></td><td class="ar">19d</td><td><span class="owner"><span class="avatar">CL</span> Collections</span></td><td><span class="pill amber">Open</span></td><td><button class="btn small">Confirm</button></td></tr>
+        <tr><td><span class="pill">Customer</span></td><td><code>DN/BHT/2026/045</code></td><td>10-Oct</td><td>Debit note</td><td class="ar">&#x20B9;89,000</td><td><span class="pill red">CN mismatch</span></td><td class="ar">23d</td><td><span class="owner"><span class="avatar">OP</span> Ops</span></td><td><span class="pill violet">Pending customer</span></td><td><button class="btn small">Dispute</button></td></tr>
+        <tr><td><span class="pill">Customer</span></td><td><code>TDS/BHT/2026/112</code></td><td>05-Oct</td><td>TDS deduction</td><td class="ar">&#x20B9;24,500</td><td><span class="pill blue">TDS</span></td><td class="ar">28d</td><td><span class="owner"><span class="avatar">TX</span> Tax</span></td><td><span class="pill blue">Under review</span></td><td><button class="btn small">Map to 168</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════ 2e. RECONCILIATION STATEMENT ══════════════════════════ -->
+<div class="screen" id="screen-statement">
+<div class="main">
+  <div class="head"><div><h1>Reconciliation Statement</h1><p>Tridev Retail Distributors &middot; October 2026</p></div><div class="head-actions"><button class="btn lime">&#x1F4E5; Export PDF</button><button class="btn">Share with customer</button></div></div>
+  <div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+    <div class="kpi"><span>SELLER CLOSING</span><b>&#x20B9;24,56,000</b></div>
+    <div class="kpi"><span>CUSTOMER CLOSING</span><b>&#x20B9;23,91,500</b></div>
+    <div class="kpi"><span>DIFFERENCE</span><b style="color:var(--red)">-&#x20B9;64,500</b></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Reconciliation bridge</h2></div>
+    <table class="tbl">
+      <thead><tr><th>Annexure</th><th>What it holds</th><th class="ar">Items</th><th class="ar">Effect on bridge</th></tr></thead>
+      <tbody>
+        <tr><td><b>A1</b></td><td>Invoices subsequently accounted by customer</td><td class="ar">1</td><td class="ar"><b>&#x20B9;1,56,000</b></td></tr>
+        <tr><td><b>A2</b></td><td>Invoices not accounted by customer</td><td class="ar">0</td><td class="ar"><span style="color:var(--muted)">&mdash;</span></td></tr>
+        <tr><td><b>A3</b></td><td>Invoices partially matched</td><td class="ar">1</td><td class="ar"><b>&#x20B9;3,640</b></td></tr>
+        <tr><td><b>A4</b></td><td>Invoices not accounted by seller</td><td class="ar">0</td><td class="ar"><span style="color:var(--muted)">&mdash;</span></td></tr>
+        <tr><td><b>A5</b></td><td>Credit notes</td><td class="ar">1</td><td class="ar"><b>-&#x20B9;32,000</b></td></tr>
+        <tr><td><b>A6</b></td><td>Payments not accounted by seller</td><td class="ar">1</td><td class="ar"><b>-&#x20B9;48,500</b></td></tr>
+        <tr><td><b>A7</b></td><td>Payments partially matched</td><td class="ar">0</td><td class="ar"><span style="color:var(--muted)">&mdash;</span></td></tr>
+        <tr><td><b>A8</b></td><td>Payments not accounted by customer</td><td class="ar">0</td><td class="ar"><span style="color:var(--muted)">&mdash;</span></td></tr>
+        <tr><td><b>A9</b></td><td>TDS</td><td class="ar">1</td><td class="ar"><b>-&#x20B9;3,640</b></td></tr>
+      </tbody>
+      <tfoot><tr><td colspan="3"><b>Total explained difference</b></td><td class="ar"><b>&#x20B9;75,500</b></td></tr></tfoot>
+    </table>
+  </div>
+  <div class="sign">
+    <div><span>PREPARED BY</span><span class="owner"><span class="avatar">VR</span> V. Rao</span><small>Preparer &middot; 01-Nov-2026 16:00</small><span class="pill blue">Prepared</span></div>
+    <div><span>APPROVED BY</span><span class="owner"><span class="avatar">PN</span> Priya Nair</span><small>AR Controller &middot; Awaiting</small><span class="pill">Pending</span></div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════ 3. BALANCE CONFIRMATION ══════════════════════════ -->
+<div class="screen" id="screen-balance">
+<div class="main">
+  <div class="head"><div><h1>Balance Confirmation</h1><p>Year-end confirmation tracker &middot; ISA 505 compliant &middot; magic link, email or physical post.</p></div><div class="head-actions"><button class="btn lime">&#x2709; Send confirmations</button></div></div>
+  <div class="kpis" style="grid-template-columns:repeat(5,1fr)">
+    <div class="kpi key"><span>TOTAL CUSTOMERS</span><b>10</b></div>
+    <div class="kpi"><span>SENT</span><b>8</b></div>
+    <div class="kpi"><span>CONFIRMED</span><b style="color:var(--green)">3</b></div>
+    <div class="kpi"><span>DISPUTED</span><b style="color:var(--red)">1</b></div>
+    <div class="kpi"><span>COVERAGE</span><b>30%</b></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Confirmation register</h2></div>
+    <table class="tbl">
+      <thead><tr><th>Customer</th><th class="ar">Our balance</th><th>Template</th><th>Sent via</th><th>Sent on</th><th>Response</th><th>Certificate</th></tr></thead>
+      <tbody>
+        <tr><td><div class="stack"><b>Tridev Retail</b><small>TRD-2001</small></div></td><td class="ar">&#x20B9;24,56,000</td><td>Positive</td><td>Magic link</td><td>25-Oct-2026</td><td><span class="pill amber">Awaiting</span></td><td>&mdash;</td></tr>
+        <tr><td><div class="stack"><b>Bharat FMCG</b><small>BHT-2002</small></div></td><td class="ar">&#x20B9;58,12,000</td><td>Positive</td><td>Email</td><td>25-Oct-2026</td><td><span class="pill red">Disputed</span></td><td>&mdash;</td></tr>
+        <tr><td><div class="stack"><b>Skyline Supermarkets</b><small>SKY-2003</small></div></td><td class="ar">&#x20B9;18,90,000</td><td>Positive</td><td>Magic link</td><td>20-Oct-2026</td><td><span class="pill green">Confirmed</span></td><td><button class="btn small">&#x2B07; PDF</button></td></tr>
+        <tr><td><div class="stack"><b>Galaxy Distribution</b><small>GAL-2004</small></div></td><td class="ar">&#x20B9;32,40,000</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td><span class="pill">Not sent</span></td><td>&mdash;</td></tr>
+        <tr><td><div class="stack"><b>Coastal Foods</b><small>CST-2007</small></div></td><td class="ar">&#x20B9;7,56,000</td><td>Positive</td><td>Magic link</td><td>22-Oct-2026</td><td><span class="pill green">Confirmed</span></td><td><button class="btn small">&#x2B07; PDF</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════ 4. TDS ADJUSTMENTS ══════════════════════════ -->
+<div class="screen" id="screen-tds">
+<div class="main">
+  <div class="head"><div><h1>TDS Adjustments</h1><p>Three-way reconciliation: our books (TDS receivable) &#x2194; Form 168 / 26AS &#x2194; Form 16A.</p></div><div class="head-actions"><select class="sel"><option>Q2 FY 2026-27</option><option>Q1 FY 2026-27</option></select></div></div>
+
+  <div class="kpis" style="grid-template-columns:repeat(5,1fr)">
+    <div class="kpi key"><span>TDS RECEIVABLE (BOOKS)</span><b>&#x20B9;4.82 L</b></div>
+    <div class="kpi"><span>REFLECTED IN 168</span><b style="color:var(--green)">&#x20B9;3.95 L</b></div>
+    <div class="kpi"><span>GAP (BOOKS vs 168)</span><b style="color:var(--red)">&#x20B9;0.87 L</b></div>
+    <div class="kpi"><span>FORM 16A RECEIVED</span><b>6 / 10</b></div>
+    <div class="kpi"><span>DEDUCTED NOT DEPOSITED</span><b style="color:var(--red)">&#x20B9;0.24 L</b></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>TDS mismatch register</h2><span class="card-tip">Books &#x2194; Form 168 &#x2194; Form 16A &middot; Q2 FY 2026-27</span></div>
+    <table class="tbl">
+      <thead><tr><th>Customer</th><th>Section</th><th class="ar">Books TDS</th><th class="ar">Form 168</th><th class="ar">Form 16A</th><th class="ar">Gap</th><th>Category</th><th>Remedy</th><th>16A status</th></tr></thead>
+      <tbody>
+        <tr><td><div class="stack"><b>Tridev Retail</b><small>TRD-2001</small></div></td><td>194C</td><td class="ar">&#x20B9;48,200</td><td class="ar">&#x20B9;48,200</td><td class="ar">&#x20B9;48,200</td><td class="ar"><span class="ok">0</span></td><td><span class="pill green">Exact match</span></td><td>&mdash;</td><td><span class="pill green">Received</span></td></tr>
+        <tr><td><div class="stack"><b>Bharat FMCG</b><small>BHT-2002</small></div></td><td>194C</td><td class="ar">&#x20B9;1,16,240</td><td class="ar">&#x20B9;92,000</td><td class="ar">&mdash;</td><td class="ar"><span class="neg">&#x20B9;24,240</span></td><td><span class="pill red">Short reporting</span></td><td>Customer correction</td><td><span class="pill amber">Pending</span></td></tr>
+        <tr><td><div class="stack"><b>Skyline Supermarkets</b><small>SKY-2003</small></div></td><td>194J</td><td class="ar">&#x20B9;1,89,000</td><td class="ar">&#x20B9;1,89,000</td><td class="ar">&#x20B9;1,89,000</td><td class="ar"><span class="ok">0</span></td><td><span class="pill green">Exact match</span></td><td>&mdash;</td><td><span class="pill green">Received</span></td></tr>
+        <tr><td><div class="stack"><b>Premier Foods</b><small>PRM-2005</small></div></td><td>194C</td><td class="ar">&#x20B9;31,340</td><td class="ar">&#x20B9;31,340</td><td class="ar">&mdash;</td><td class="ar"><span class="ok">0</span></td><td><span class="pill green">Exact match</span></td><td>&mdash;</td><td><span class="pill amber">Pending</span></td></tr>
+        <tr><td><div class="stack"><b>Metro Wholesale</b><small>MET-2008</small></div></td><td>194C</td><td class="ar">&#x20B9;82,400</td><td class="ar">&#x20B9;82,400</td><td class="ar">&#x20B9;82,400</td><td class="ar"><span class="ok">0</span></td><td><span class="pill green">Exact match</span></td><td>&mdash;</td><td><span class="pill green">Received</span></td></tr>
+        <tr><td><div class="stack"><b>Lakeview Chain</b><small>LKV-2009</small></div></td><td>194J</td><td class="ar">&#x20B9;1,34,000</td><td class="ar">&#x20B9;1,10,000</td><td class="ar">&mdash;</td><td class="ar"><span class="neg">&#x20B9;24,000</span></td><td><span class="pill red">Not deposited</span></td><td>Customer chase</td><td><span class="pill red">Overdue</span></td></tr>
+        <tr><td><div class="stack"><b>Galaxy Distribution</b><small>GAL-2004</small></div></td><td>194C</td><td class="ar">&#x20B9;64,800</td><td class="ar">&#x20B9;25,560</td><td class="ar">&mdash;</td><td class="ar"><span class="neg">&#x20B9;39,240</span></td><td><span class="pill amber">Incorrect section</span></td><td>Filed as 194J</td><td><span class="pill amber">Pending</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Form 16A tracker</h2><span class="card-tip">Quarterly &middot; chase customers with pending certificates</span></div>
+    <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin:0 18px 16px">
+      <div class="kpi"><span>EXPECTED</span><b>10</b></div>
+      <div class="kpi"><span>RECEIVED</span><b style="color:var(--green)">6</b></div>
+      <div class="kpi"><span>PENDING</span><b style="color:var(--amber)">4</b></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════ 5. GST (GSTR-1) ══════════════════════════ -->
+<div class="screen" id="screen-gst">
+<div class="main">
+  <div class="head"><div><h1>GST (GSTR-1) Reconciliation</h1><p>Books sales register &#x2194; GSTR-1 filed &#x2194; E-invoice (IRN) register &middot; October 2026</p></div><div class="head-actions"><select class="sel"><option>October 2026</option><option>September 2026</option></select><button class="btn lime">Fetch GSTR-1</button></div></div>
+
+  <div class="kpis" style="grid-template-columns:repeat(5,1fr)">
+    <div class="kpi key"><span>INVOICES IN BOOKS</span><b>142</b></div>
+    <div class="kpi"><span>INVOICES IN GSTR-1</span><b>138</b></div>
+    <div class="kpi"><span>EXACT MATCH</span><b style="color:var(--green)">130</b></div>
+    <div class="kpi"><span>MISMATCHES</span><b style="color:var(--amber)">8</b></div>
+    <div class="kpi"><span>MISSING IN GSTR-1</span><b style="color:var(--red)">4</b></div>
+  </div>
+
+  <h3 style="margin-bottom:12px;font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--muted)">MISMATCH BUCKETS</h3>
+  <div class="buckets">
+    <div class="bucket"><span>EXACT MATCH</span><b style="color:var(--green)">130</b><small>All fields tie</small></div>
+    <div class="bucket"><span>SUGGESTED MATCH</span><b style="color:var(--blue)">3</b><small>Invoice + GSTIN tie; amount within tolerance</small></div>
+    <div class="bucket"><span>AMOUNT MISMATCH</span><b style="color:var(--amber)">2</b><small>Same invoice, different value</small></div>
+    <div class="bucket"><span>RATE MISMATCH</span><b style="color:var(--amber)">1</b><small>Same invoice, different GST rate</small></div>
+    <div class="bucket"><span>MISSING IN GSTR-1</span><b style="color:var(--red)">4</b><small>In books, not filed</small></div>
+    <div class="bucket"><span>MISSING IN BOOKS</span><b style="color:var(--red)">2</b><small>In GSTR-1, not booked</small></div>
+    <div class="bucket"><span>PLACE-OF-SUPPLY MISMATCH</span><b style="color:var(--red)">1</b><small>CGST+SGST vs IGST wrong &mdash; material risk</small></div>
+    <div class="bucket"><span>DUPLICATE</span><b>0</b><small>Same invoice filed twice</small></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Mismatch register</h2><span class="card-tip">Items requiring action &middot; sorted by impact</span></div>
+    <table class="tbl">
+      <thead><tr><th>Invoice</th><th>Customer</th><th>GSTIN</th><th class="ar">Books value</th><th class="ar">GSTR-1 value</th><th class="ar">Diff</th><th>Bucket</th><th>Action</th></tr></thead>
+      <tbody>
+        <tr><td><code>INV/MER/2026/4528</code></td><td>Tridev Retail</td><td><code>29SYNTH2001T1Z</code></td><td class="ar">&#x20B9;1,56,000</td><td class="ar">&mdash;</td><td class="ar"><span class="neg">&#x20B9;1,56,000</span></td><td><span class="pill red">Missing in GSTR-1</span></td><td><button class="btn small">Push to next return</button></td></tr>
+        <tr><td><code>INV/MER/2026/4535</code></td><td>Premier Foods</td><td><code>29SYNTH2005P1Z</code></td><td class="ar">&#x20B9;87,500</td><td class="ar">&mdash;</td><td class="ar"><span class="neg">&#x20B9;87,500</span></td><td><span class="pill red">Missing in GSTR-1</span></td><td><button class="btn small">Push to next return</button></td></tr>
+        <tr><td><code>INV/MER/2026/4530</code></td><td>Bharat FMCG</td><td><code>27SYNTH2002B1Z</code></td><td class="ar">&#x20B9;5,89,000</td><td class="ar">&#x20B9;5,78,220</td><td class="ar"><span class="neg">&#x20B9;10,780</span></td><td><span class="pill amber">Amount mismatch</span></td><td><button class="btn small">Amend GSTR-1</button></td></tr>
+        <tr><td><code>INV/MER/2026/4531</code></td><td>Bharat FMCG</td><td><code>27SYNTH2002B1Z</code></td><td class="ar">&#x20B9;3,42,000</td><td class="ar">&#x20B9;3,42,000</td><td class="ar">&mdash;</td><td><span class="pill red">PoS mismatch</span></td><td><button class="btn small">Amend (IGST&rarr;CGST)</button></td></tr>
+        <tr><td><code>INV/MER/2026/4540</code></td><td>Premier Foods</td><td><code>29SYNTH2005P1Z</code></td><td class="ar">&#x20B9;67,000</td><td class="ar">&#x20B9;67,000</td><td class="ar">&mdash;</td><td><span class="pill amber">Rate mismatch</span></td><td><button class="btn small">Fix rate master</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="note warn">&#x26A0; 1 place-of-supply mismatch detected (IGST filed as CGST+SGST). This is a material risk under &sect;129 CGST Act &mdash; immediate amendment recommended.</div>
+</div>
+</div>
+
+<!-- ══════════════════════════ 6. ADMIN SETTINGS ══════════════════════════ -->
+<div class="screen" id="screen-admin">
+<div class="main">
+  <div class="head"><div><h1>Admin Settings</h1><p>Users, roles, connectors, periods, audit log and subscription.</p></div></div>
+
+  <div class="card">
+    <div class="card-head"><h2>Users & Roles</h2><button class="btn small lime">+ Add user</button></div>
+    <table class="tbl">
+      <thead><tr><th>Name</th><th>Role</th><th>Permissions</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td><span class="owner"><span class="avatar">PN</span> Priya Nair</span></td><td>Recon Manager</td><td><small>Open/close period, approve write-offs, run reports</small></td><td><span class="pill green">Active</span></td></tr>
+        <tr><td><span class="owner"><span class="avatar">AM</span> Arjun Mehta</span></td><td>Reviewer</td><td><small>Confirm matches, raise disputes, send confirmations</small></td><td><span class="pill green">Active</span></td></tr>
+        <tr><td><span class="owner"><span class="avatar">VR</span> V. Rao</span></td><td>Preparer</td><td><small>Upload, run engine, propose matches</small></td><td><span class="pill green">Active</span></td></tr>
+        <tr><td><span class="owner"><span class="avatar">SD</span> S. Desai</span></td><td>Preparer</td><td><small>Upload, run engine, propose matches</small></td><td><span class="pill green">Active</span></td></tr>
+        <tr><td><span class="owner"><span class="avatar">PJ</span> P. Joshi</span></td><td>Tax Specialist</td><td><small>TDS and GST screens only</small></td><td><span class="pill green">Active</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Matching Tolerance</h2></div>
+    <div class="setting"><span><b>Amount tolerance</b><small>Applied when no customer-specific rule exists</small></span><span>&plusmn; &#x20B9; <input type="text" value="500" /></span></div>
+    <div class="setting"><span><b>Date window</b><small>How many days apart two entries can be and still match</small></span><span>&plusmn; <input type="text" value="7" /> days</span></div>
+    <div class="setting"><span><b>Auto-accept threshold</b><small>Matches at or above this confidence are accepted without review</small></span><span><input type="text" value="85" /> %</span></div>
+    <div class="setting"><span><b>TDS tolerance band</b><small>Accept TDS deductions within this percentage of the invoice</small></span><span>&plusmn; <input type="text" value="2" /> %</span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Approval Matrix</h2></div>
+    <div class="setting"><span><b>Write-off up to &#x20B9;10,000</b><small>Auto-clear to configured GL</small></span><span><span class="pill green">Auto</span></span></div>
+    <div class="setting"><span><b>Write-off &#x20B9;10K &ndash; &#x20B9;1L</b><small>Preparer proposes, Reviewer approves</small></span><span><span class="pill amber">1-level</span></span></div>
+    <div class="setting"><span><b>Write-off above &#x20B9;1L</b><small>Preparer proposes, Manager + CFO approve</small></span><span><span class="pill red">2-level</span></span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Connectors</h2></div>
+    <div class="setting"><span><b>SAP S/4HANA</b><small>Customer ledger, sales register</small></span><span><span class="pill green">Connected</span></span></div>
+    <div class="setting"><span><b>Tally</b><small>XML export / Tally Connector</small></span><span><span class="pill green">Connected</span></span></div>
+    <div class="setting"><span><b>GSTN (via GSP)</b><small>GSTR-1 filed data pull</small></span><span><span class="pill green">Connected</span></span></div>
+    <div class="setting"><span><b>TRACES / NSDL</b><small>Form 168 / 26AS</small></span><span><span class="pill amber">Pending setup</span></span></div>
+    <div class="setting"><span><b>NIC IRP (e-invoice)</b><small>IRN register</small></span><span><span class="pill">Not connected</span></span></div>
+    <div class="setting"><span><b>Bank (MT940 / NACH)</b><small>Bank receipts</small></span><span><span class="pill">Not connected</span></span></div>
+    <div class="setting"><span><b>Email (IMAP)</b><small>Ledger attachment intake</small></span><span><span class="pill">Not connected</span></span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Period Management</h2></div>
+    <div class="setting"><span><b>October 2026</b><small>Current &middot; 10 customers in scope</small></span><span><span class="pill blue">Open</span></span></div>
+    <div class="setting"><span><b>September 2026</b><small>Closed &middot; 10 customers reconciled</small></span><span><span class="pill green">Closed</span></span></div>
+    <div class="setting"><span><b>August 2026</b><small>Archived &middot; 8 customers</small></span><span><span class="pill">Archived</span></span></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Security</h2></div>
+    <div class="setting"><span><b>SSO (SAML 2.0 / OIDC)</b></span><span><span class="pill">Not configured</span></span></div>
+    <div class="setting"><span><b>2FA enforcement</b></span><span><span class="pill green">Enabled</span></span></div>
+    <div class="setting"><span><b>IP allowlist</b></span><span><span class="pill">Disabled</span></span></div>
+    <div class="setting"><span><b>Data retention</b></span><span>8 years</span></div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════ AUDIT LOG (slide-over placeholder) ══════════════════════════ -->
+<div class="screen" id="screen-audit">
+<div class="main">
+  <div class="head"><div><h1>Audit Log</h1><p>Immutable event log &middot; every mutation is event-sourced.</p></div></div>
+  <div class="card">
+    <table class="tbl">
+      <thead><tr><th style="width:150px">Timestamp</th><th style="width:120px">User</th><th>Action</th><th>Customer</th><th>Detail</th></tr></thead>
+      <tbody>
+        <tr><td>01-Nov-2026 09:30</td><td><span class="owner"><span class="avatar">SY</span> System</span></td><td><code>ledger.ai_standardized</code></td><td>Tridev Retail</td><td>AI standardisation complete &mdash; 8 rows, 2 TDS tagged</td></tr>
+        <tr><td>01-Nov-2026 08:12</td><td><span class="owner"><span class="avatar">AS</span> A. Sharma</span></td><td><code>ledger.uploaded</code></td><td>Tridev Retail</td><td>V1 uploaded via Portal (statement_oct_2026.xlsx)</td></tr>
+        <tr><td>31-Oct-2026 16:20</td><td><span class="owner"><span class="avatar">VR</span> V. Rao</span></td><td><code>ledger.pr_created</code></td><td>Lakeview Chain</td><td>PR version created &mdash; 2 rows edited (TDS separation)</td></tr>
+        <tr><td>30-Oct-2026 14:15</td><td><span class="owner"><span class="avatar">PV</span> P. Verma</span></td><td><code>dispute.raised</code></td><td>Bharat FMCG</td><td>Dispute raised on INV/MER/2026/4530</td></tr>
+        <tr><td>28-Oct-2026 16:00</td><td><span class="owner"><span class="avatar">PN</span> Priya Nair</span></td><td><code>statement.signed_off</code></td><td>Skyline Supermarkets</td><td>Reconciliation signed off. Balance confirmed: &#x20B9;18,90,000</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════ TAB SWITCHING JS ══════════════════════════ -->
+<script>
+const reconSubs = ['dash','upload','matched','unmatched','statement'];
+const contextSubs = ['upload','matched','unmatched','statement'];
+
+function switchTab(el, tab) {
+  event.preventDefault();
+  document.querySelectorAll('.nav a').forEach(a => a.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+
+  const reconSub = document.getElementById('reconSub');
+  const contextBar = document.getElementById('contextBar');
+
+  if (tab === 'recon') {
+    reconSub.style.display = 'flex';
+    // Show active sub-screen
+    const activeSub = reconSub.querySelector('a.on');
+    const subId = activeSub ? activeSub.dataset.sub : 'dash';
+    document.getElementById('screen-' + subId).classList.add('active');
+    contextBar.style.display = contextSubs.includes(subId) ? 'flex' : 'none';
+  } else {
+    reconSub.style.display = 'none';
+    document.getElementById('screen-' + tab).classList.add('active');
+    contextBar.style.display = 'none';
+  }
+}
+
+function switchSub(el, sub) {
+  event.preventDefault();
+  document.querySelectorAll('.subnav a:not(.help)').forEach(a => a.classList.remove('on'));
+  el.classList.add('on');
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + sub).classList.add('active');
+  document.getElementById('contextBar').style.display = contextSubs.includes(sub) ? 'flex' : 'none';
+}
+
+function showScreen(screen, tab) {
+  // For audit log button etc.
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + screen).classList.add('active');
+}
+</script>
+</body>
+</html>
